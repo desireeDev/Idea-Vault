@@ -16,6 +16,7 @@ import { toast } from "sonner"
 import { LoadingSpinner } from "@/components/ui/loading-spinner"
 
 export function IdeaForm() {
+  // === State Hooks ===
   const [title, setTitle] = useState("")
   const [desc, setDesc] = useState("")
   const [category, setCategory] = useState<string>("AI")
@@ -25,25 +26,43 @@ export function IdeaForm() {
   const { user } = useAuth()
   const router = useRouter()
 
-  const strength = Math.min(100, (title.length > 8 ? 25 : 10) + (desc.length > 40 ? 40 : 20) + tags.length * 10)
+  // Form completeness calculation
+  const strength = Math.min(
+    100,
+    (title.length > 8 ? 25 : 10) +
+      (desc.length > 40 ? 40 : 20) +
+      tags.length * 10
+  )
 
+  // === Handlers ===
   const addTag = () => {
     const t = tagInput.trim()
-    if (t && !tags.includes(t)) setTags((arr) => [...arr, t])
+    if (!t) return
+
+    if (tags.length >= 5) {
+      toast.error("You can add up to 5 tags only")
+      return
+    }
+
+    if (!tags.includes(t)) setTags((arr) => [...arr, t])
     setTagInput("")
   }
 
-  const removeTag = (t: string) => setTags((arr) => arr.filter((x) => x !== t))
+  const removeTag = (t: string) =>
+    setTags((arr) => arr.filter((x) => x !== t))
 
+  // === Submit handler ===
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    
+
+    // Check authentication
     if (!user) {
       toast.error("Please sign in to submit an idea")
       router.push("/sign-in")
       return
     }
 
+    // Basic validation
     if (!title.trim() || !desc.trim()) {
       toast.error("Please fill in all required fields")
       return
@@ -64,9 +83,9 @@ export function IdeaForm() {
       await submitIdea({
         title: title.trim(),
         description: desc.trim(),
-        tags: allTags
+        tags: allTags,
       })
-      
+
       toast.success("Idea submitted successfully!")
       router.push("/")
     } catch (error) {
@@ -74,13 +93,21 @@ export function IdeaForm() {
     }
   }
 
+  // === JSX ===
   return (
-    <form className="space-y-5" onSubmit={onSubmit} aria-labelledby="submit-idea-title">
+    <form
+      className="space-y-5"
+      onSubmit={onSubmit}
+      aria-labelledby="submit-idea-title"
+    >
+      {/* Form title */}
       <h1 id="submit-idea-title" className="text-2xl font-semibold">
         Submit an Idea
       </h1>
 
+      {/* Grid for title and category */}
       <div className="grid gap-4 sm:grid-cols-2">
+        {/* Title input */}
         <div className="space-y-2">
           <Label htmlFor="idea-title">Title</Label>
           <Input
@@ -89,9 +116,12 @@ export function IdeaForm() {
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             required
+            aria-required="true"
             aria-invalid={title.length < 3}
           />
         </div>
+
+        {/* Category select */}
         <div className="space-y-2">
           <Label htmlFor="idea-category">Category</Label>
           <Select value={category} onValueChange={setCategory}>
@@ -99,16 +129,19 @@ export function IdeaForm() {
               <SelectValue placeholder="Select a category" />
             </SelectTrigger>
             <SelectContent>
-              {["AI", "Productivity", "Design", "DevTools", "Health", "Education"].map((c) => (
-                <SelectItem key={c} value={c}>
-                  {c}
-                </SelectItem>
-              ))}
+              {["AI", "Productivity", "Design", "DevTools", "Health", "Education"].map(
+                (c) => (
+                  <SelectItem key={c} value={c}>
+                    {c}
+                  </SelectItem>
+                )
+              )}
             </SelectContent>
           </Select>
         </div>
       </div>
 
+      {/* Description with progress */}
       <div className="space-y-2">
         <Label htmlFor="idea-desc">Description</Label>
         <Textarea
@@ -118,12 +151,15 @@ export function IdeaForm() {
           onChange={(e) => setDesc(e.target.value)}
           rows={6}
           required
+          aria-required="true"
         />
         <div className="mt-1">
           <Progress value={strength} aria-label="Form completeness" />
+          <p>{strength}% complete</p>
         </div>
       </div>
 
+      {/* Tags input */}
       <div className="space-y-2">
         <Label htmlFor="tags">Tags</Label>
         <div className="flex gap-2">
@@ -158,6 +194,7 @@ export function IdeaForm() {
         </div>
       </div>
 
+      {/* Image upload placeholder */}
       <div className="space-y-2">
         <Label>Image</Label>
         <div
@@ -171,6 +208,7 @@ export function IdeaForm() {
         </div>
       </div>
 
+      {/* Submit button */}
       <div className="flex items-center gap-2">
         <Button type="submit" disabled={loading}>
           {loading ? (
