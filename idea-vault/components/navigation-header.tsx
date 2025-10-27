@@ -1,11 +1,16 @@
 "use client"
 
+import { useState, useEffect } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { Bell, Lightbulb, Search } from "lucide-react"
+
+// UI components
 import { ThemeToggle } from "./theme-toggle"
 import { Input } from "@/components/ui/input"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import { Button } from "@/components/ui/button"
+import { Badge } from "@/components/ui/badge"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -14,24 +19,24 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
-import { useState, useEffect } from "react"
-import { cn } from "@/lib/utils"
+
+// Hooks and utilities
 import { useAuth } from "@/hooks/use-auth"
 import { toast } from "sonner"
+import { cn } from "@/lib/utils"
 
 export function NavigationHeader() {
+  // === State Hooks ===
   const pathname = usePathname()
   const [q, setQ] = useState("")
-  const { user, signOut, loading } = useAuth()
   const [mounted, setMounted] = useState(false)
+  const { user, signOut, loading } = useAuth()
 
-  // Prevent hydration mismatch by only rendering user-dependent content after mount
-  useEffect(() => {
-    setMounted(true)
-  }, [])
+  // === Effect Hooks ===
+  // Prevent rendering user-dependent content before client mount to avoid hydration mismatch
+  useEffect(() => setMounted(true), [])
 
+  // === Handlers ===
   const handleSignOut = async () => {
     try {
       await signOut()
@@ -55,6 +60,7 @@ export function NavigationHeader() {
     return user ? user.name || user.email : 'My Account'
   }
 
+  // Navigation link component
   const NavLink = ({ href, label }: { href: string; label: string }) => (
     <Link
       href={href}
@@ -74,6 +80,7 @@ export function NavigationHeader() {
       role="banner"
     >
       <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3">
+        {/* Left side: logo and navigation */}
         <div className="flex items-center gap-3">
           <Link href="/" className="flex items-center gap-2 font-semibold" aria-label="IdeaVault home">
             <span aria-hidden className="rounded-md bg-primary/10 p-2 text-primary">
@@ -89,7 +96,9 @@ export function NavigationHeader() {
           </nav>
         </div>
 
+        {/* Right side: search, notifications, theme toggle, profile */}
         <div className="flex items-center gap-3">
+          {/* Search input */}
           <div className="relative hidden items-center md:flex">
             <Search className="pointer-events-none absolute left-3 h-4 w-4 text-muted-foreground" aria-hidden />
             <label htmlFor="global-search" className="sr-only">
@@ -104,6 +113,7 @@ export function NavigationHeader() {
             />
           </div>
 
+          {/* Notifications */}
           <Button variant="ghost" size="icon" aria-label="Notifications">
             <div className="relative">
               <Bell className="h-5 w-5" />
@@ -111,29 +121,28 @@ export function NavigationHeader() {
                 variant="secondary"
                 className="absolute -right-2 -top-2 h-5 w-5 rounded-full bg-primary px-0 text-[11px] text-primary-foreground"
                 aria-label="3 new notifications"
+                title="3 new notifications"
               >
                 3
               </Badge>
             </div>
           </Button>
 
+          {/* Theme toggle */}
           <ThemeToggle />
 
+          {/* Profile dropdown */}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" size="icon" aria-label="Open profile menu">
                 <Avatar className="h-7 w-7">
-                  <AvatarImage src={user?.avatar || "/diverse-avatars.png"} alt="" />
-                  <AvatarFallback>
-                    {getAvatarFallback()}
-                  </AvatarFallback>
+                  <AvatarImage src={user?.avatar || "/diverse-avatars.png"} alt={user?.name || "User avatar"} />
+                  <AvatarFallback>{getAvatarFallback()}</AvatarFallback>
                 </Avatar>
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-56">
-              <DropdownMenuLabel>
-                {getDisplayName()}
-              </DropdownMenuLabel>
+              <DropdownMenuLabel>{getDisplayName()}</DropdownMenuLabel>
               <DropdownMenuSeparator />
               {mounted && user ? (
                 <>
@@ -141,9 +150,7 @@ export function NavigationHeader() {
                     <Link href="/profile">Profile</Link>
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={handleSignOut}>
-                    Sign out
-                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={handleSignOut}>Sign out</DropdownMenuItem>
                 </>
               ) : (
                 <>
